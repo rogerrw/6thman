@@ -1,0 +1,8 @@
+anthropic>=0.40
+nba_api>=1.10
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pandas>=2.1
+numpy>=1.26
+python-dotenv>=1.0
+pytest>=8.0
