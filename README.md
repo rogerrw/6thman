@@ -1,4 +1,4 @@
-# CourtVision: an NBA chart agent
+# 6thman: an NBA chart agent
 
 Type what you want to see in plain English. A Claude agent fetches the numbers from
 stats.nba.com, picks a chart and draws it. If the request is open-ended, it asks you a

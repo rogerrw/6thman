@@ -17,10 +17,10 @@ from pydantic import BaseModel
 from . import config
 from .agent import Agent, Session
 
-log = logging.getLogger("courtvision")
+log = logging.getLogger("6thman")
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
-app = FastAPI(title="CourtVision NBA chart agent")
+app = FastAPI(title="6thman NBA chart agent")
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 SESSIONS: dict[str, Session] = {}
