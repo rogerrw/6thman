@@ -1,27 +1,30 @@
-"""FastAPI app: serves the front end and the /api/chat endpoint.
+"""FastAPI app: the /api/chat endpoint. The UI is the Next.js app in frontend/.
 
-Run:  uvicorn backend.main:app --reload
+Run:  uvicorn backend.main:app --reload --port 8000
 """
 from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from . import config
 from .agent import Agent, Session
 
 log = logging.getLogger("6thman")
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 app = FastAPI(title="6thman NBA chart agent")
-app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 SESSIONS: dict[str, Session] = {}
 _agent: Agent | None = None
@@ -54,7 +57,7 @@ def _json(obj) -> Response:
 
 @app.get("/")
 def index():
-    return FileResponse(FRONTEND / "index.html")
+    return {"ui": "http://127.0.0.1:3000", "api": "/api/chat"}
 
 
 @app.get("/api/config")

@@ -23,19 +23,24 @@ heatmap, shot chart, table**.
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # add your ANTHROPIC_API_KEY
-uvicorn backend.main:app --reload
-# open http://127.0.0.1:8000
+uvicorn backend.main:app --reload --port 8000
+
+# second terminal
+cd frontend && npm install && npm run dev
+# open http://127.0.0.1:3000
 ```
 
-No network access to stats.nba.com, or just want to try the UI? Run with generated data:
-`NBA_DATA_MODE=mock uvicorn backend.main:app --reload` (the header shows "MOCK DATA").
+The Next.js app proxies `/api` to FastAPI (`FASTAPI_URL`, default `http://127.0.0.1:8000`).
+
+No network access to stats.nba.com, or just want to try the UI? Run the API with generated data:
+`NBA_DATA_MODE=mock uvicorn backend.main:app --reload --port 8000` (the header shows "MOCK DATA").
 
 Tests (offline, using mock data and a scripted fake Claude): `pytest -q`
 
 ## How it works
 
 ```
-browser (frontend/)                       backend/
+browser (frontend/, Next.js)             backend/
 ┌──────────────────────┐   /api/chat   ┌───────────────────────────────────────────┐
 │ chat + question chips│ ────────────► │ agent.py   Claude tool-use loop            │
 │ chart stage (Plotly) │ ◄──────────── │ tools.py   tool schemas + implementations  │
@@ -56,9 +61,12 @@ clickable chips. Your answer goes back as that tool's result, so the conversatio
 valid for the Messages API.
 
 **Style lives in the browser.** The backend returns data and a chart *spec*, never
-colors. Themes, palettes (including all 30 teams' colors), accent, font and
-labels/photos are applied at render time, so restyling is instant and doesn't need
-another agent call. The agent can also change style with `set_style` when you ask in chat.
+painted colors. Themes, palettes, and all 30 teams' colors live in
+[`shared/theme.json`](shared/theme.json). The UI resolves that catalog at render time
+(series, accent, heatmap scale), so restyling is instant and doesn't need another agent
+call. `set_style` is checked against the same file: a team nickname like "Lakers" becomes
+`LAL` and sets that team's accent (purple on light themes, gold on dark), and an unknown
+palette such as `vivid` comes back as a tool error instead of being ignored.
 
 ### Tools the agent has
 
@@ -82,10 +90,11 @@ Transforms are declarative JSON, not code, so nothing the model writes gets `eva
 - **New data source:** add a method to `LiveProvider` (and `MockProvider` if you want
   tests), add a `t_<name>` method and a schema entry in `tools.py`.
 - **New chart type:** add a builder in `backend/charts.py` (`CHART_TYPES`) and a renderer
-  in `frontend/charts.js` (`draw()` dispatch).
+  in `frontend/lib/charts.ts` (`draw()` dispatch).
 - **Behavior:** the agent's rules (when to ask and when to build, how to pick a chart
   type, defaults like minimum games) are in `SYSTEM_PROMPT` in `backend/agent.py`.
-- **Colors:** `frontend/themes.js` (themes, palettes) and `frontend/teams.js` (team colors).
+- **Colors:** edit `shared/theme.json` (or change `scripts/build_theme_catalog.py` and
+  re-run it). `backend/theme.py` and `frontend/lib/theme.ts` both read that file.
 
 ## Notes and limits
 
