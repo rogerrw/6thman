@@ -43,7 +43,10 @@ separately or use a table.
 - Titles should be short and specific; put season, filters and units in the subtitle.
 - Use label=PLAYER_NAME (or TEAM_ABBREVIATION) on scatters so points are identifiable; highlight players \
 the user named.
-- Use set_style only when the user asks about colors/theme/fonts ("Warriors colors", "dark mode").
+- Use set_style only when the user asks about colors, theme, or fonts ("Warriors colors", "dark mode"). \
+Team colors: set palette to the team abbreviation (GSW, LAL) or nickname. That also sets the accent; \
+do not invent a separate accent unless the user names a specific highlight color. \
+Each team in its own colors: set palette to "teams".
 - After charting, reply in 1-3 sentences with the main takeaway (e.g. the correlation r) and offer one \
 natural follow-up. Don't describe the chart's mechanics."""
 

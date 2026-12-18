@@ -7,6 +7,7 @@ from . import config
 from .charts import CHART_TYPES, build_chart
 from .datasets import DatasetStore, summarize, transform
 from .nba_data import MEASURE_TYPES, PER_MODES, SEASON_TYPES, DataError, find_team, normalize_season, provider
+from .theme import normalize_style, style_tool_schema
 
 SEASON = {"type": "string", "description": "Season like '2026-27'. Defaults to the current season."}
 SEASON_TYPE = {"type": "string", "enum": sorted(SEASON_TYPES), "default": "Regular Season"}
@@ -181,25 +182,9 @@ TOOLS: list[dict] = [
             "required": ["type", "dataset", "title"],
         },
     },
-    {
-        "name": "set_style",
-        "description": "Change how charts look when the user asks (colors, theme, font). Applies to the "
-                       "current chart and later ones. palette may be a named palette or a team "
-                       "abbreviation like 'GSW' to use that team's colors.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "theme": {"type": "string", "enum": ["light", "dark", "hardwood", "broadcast", "retro"]},
-                "palette": {"type": "string",
-                            "description": "default | vivid | cool | warm | mono | colorblind | <TEAM ABBR>"},
-                "accent": {"type": "string", "description": "Hex color for highlights, e.g. #FFC72C"},
-                "font": {"type": "string", "enum": ["Inter", "Roboto Condensed", "Oswald", "Georgia", "JetBrains Mono"]},
-                "show_grid": {"type": "boolean"}, "show_labels": {"type": "boolean"},
-                "show_images": {"type": "boolean", "description": "Player headshots / team logos."},
-            },
-        },
-    },
 ]
+
+TOOLS.append(style_tool_schema())
 
 
 class ToolRunner:
@@ -325,7 +310,8 @@ class ToolRunner:
         return result, {"type": "chart", "chart": payload}
 
     def t_set_style(self, **style):
-        return {"applied": style}, {"type": "style", "style": style}
+        applied = normalize_style(style)
+        return {"applied": applied}, {"type": "style", "style": applied}
 
 
 def current_season() -> str:
