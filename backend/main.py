@@ -1,4 +1,4 @@
-"""FastAPI app: the /api/chat endpoint. The UI is the Next.js app in web/.
+"""FastAPI app: the /api/chat endpoint. The UI is the Next.js app in frontend/.
 
 Run:  uvicorn backend.main:app --reload --port 8000
 """

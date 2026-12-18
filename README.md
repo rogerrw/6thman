@@ -26,7 +26,7 @@ cp .env.example .env              # add your ANTHROPIC_API_KEY
 uvicorn backend.main:app --reload --port 8000
 
 # second terminal
-cd web && npm install && npm run dev
+cd frontend && npm install && npm run dev
 # open http://127.0.0.1:3000
 ```
 
@@ -40,7 +40,7 @@ Tests (offline, using mock data and a scripted fake Claude): `pytest -q`
 ## How it works
 
 ```
-browser (web/, Next.js)                  backend/
+browser (frontend/, Next.js)             backend/
 ┌──────────────────────┐   /api/chat   ┌───────────────────────────────────────────┐
 │ chat + question chips│ ────────────► │ agent.py   Claude tool-use loop            │
 │ chart stage (Plotly) │ ◄──────────── │ tools.py   tool schemas + implementations  │
@@ -90,11 +90,11 @@ Transforms are declarative JSON, not code, so nothing the model writes gets `eva
 - **New data source:** add a method to `LiveProvider` (and `MockProvider` if you want
   tests), add a `t_<name>` method and a schema entry in `tools.py`.
 - **New chart type:** add a builder in `backend/charts.py` (`CHART_TYPES`) and a renderer
-  in `web/lib/charts.ts` (`draw()` dispatch).
+  in `frontend/lib/charts.ts` (`draw()` dispatch).
 - **Behavior:** the agent's rules (when to ask and when to build, how to pick a chart
   type, defaults like minimum games) are in `SYSTEM_PROMPT` in `backend/agent.py`.
 - **Colors:** edit `shared/theme.json` (or change `scripts/build_theme_catalog.py` and
-  re-run it). `backend/theme.py` and `web/lib/theme.ts` both read that file.
+  re-run it). `backend/theme.py` and `frontend/lib/theme.ts` both read that file.
 
 ## Notes and limits
 

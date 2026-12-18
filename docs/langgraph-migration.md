@@ -17,7 +17,7 @@ compare.
 ## The big picture
 
 **What stays the same:** `nba_data.py`, `datasets.py`, `charts.py`, the tool *implementations* in
-`tools.py` (`ToolRunner`), and the Next.js UI in `web/`.
+`tools.py` (`ToolRunner`), and the Next.js UI in `frontend/`.
 
 **What changes:**
 

@@ -101,6 +101,7 @@ export default function App() {
   const subRef = useRef<HTMLParagraphElement>(null);
   const styleRef = useRef(style);
   const drawGen = useRef(0);
+  const skipSave = useRef(true);
   styleRef.current = style;
 
   useEffect(() => {
@@ -113,10 +114,16 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const resolved = resolveStyle(style);
     Object.entries(cssVars(style)).forEach(([k, v]) => root.style.setProperty(k, v));
-    document.body.dataset.theme = style.theme;
-    root.style.colorScheme = resolveStyle(style).theme.dark ? "dark" : "light";
-    if (hydrated) saveStyle(style);
+    root.dataset.theme = resolved.theme.dark ? "dark" : "light";
+    root.style.colorScheme = resolved.theme.dark ? "dark" : "light";
+    if (!hydrated) return;
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    saveStyle(style);
   }, [style, hydrated]);
 
   useEffect(() => {
@@ -268,43 +275,72 @@ export default function App() {
   }
 
   return (
-    <>
-      <header className="topbar">
-        <div className="brand"><span className="ball" aria-hidden="true" />6thman</div>
-        <div className="meta">{meta}</div>
-        <button className="ghost" type="button" onClick={newChat} title="Start a new conversation">New chat</button>
+    <div className="app">
+      <header className="navbar">
+        <div className="navbar-start">
+          <span className="brand"><span className="ball" aria-hidden="true" />6thman</span>
+        </div>
+        <div className="navbar-center meta">{meta}</div>
+        <div className="navbar-end">
+          <button className="btn btn-outline btn-sm" type="button" onClick={newChat} title="Start a new conversation">New chat</button>
+        </div>
       </header>
-      <main className="layout">
-        <section className="chat" aria-label="Conversation">
+      <main className="workspace">
+        <section className="chat-pane" aria-label="Conversation">
           <div className="messages" ref={messagesRef}>
-            <div className="msg agent intro">
-              <p>Describe the chart you want. I&apos;ll pull the numbers from stats.nba.com and draw it, and I&apos;ll ask a quick question when something&apos;s open.</p>
-              <div className="examples">
-                {EXAMPLES.map((text) => (
-                  <button key={text} type="button" className="chip" onClick={() => send(text)}>{text}</button>
-                ))}
+            <div className="chat chat-start">
+              <div className="chat-bubble">
+                <p>Describe the chart you want. I&apos;ll pull the numbers from stats.nba.com and draw it, and I&apos;ll ask a quick question when something&apos;s open.</p>
+                <div className="examples">
+                  {EXAMPLES.map((text) => (
+                    <button key={text} type="button" className="btn btn-outline btn-xs chip-btn" onClick={() => send(text)}>{text}</button>
+                  ))}
+                </div>
               </div>
             </div>
             {msgs.map((m) => {
               if (m.role === "typing") {
-                return <div key={m.id} className="msg agent typing"><span className="dots"><i /><i /><i /></span></div>;
+                return (
+                  <div key={m.id} className="chat chat-start">
+                    <div className="chat-bubble"><span className="loading loading-dots loading-sm" /></div>
+                  </div>
+                );
               }
               if (m.role === "activity") {
                 return (
-                  <div key={m.id} className="msg agent activity">
-                    {m.lines.map((line, i) => <div key={i} className={line.kind}>{line.text}</div>)}
-                  </div>
+                  <ul key={m.id} className="activity">
+                    {m.lines.map((line, i) => (
+                      <li key={i} className={line.kind === "tool_error" ? "tool-error" : ""}>
+                        {line.kind === "tool" && <span className="ok">✓ </span>}
+                        {line.text}
+                      </li>
+                    ))}
+                  </ul>
                 );
               }
               if (m.role === "question") {
                 return <Question key={m.id} msg={m} onSend={send} />;
               }
-              if (m.role === "user") return <div key={m.id} className="msg user">{m.text}</div>;
-              return <div key={m.id} className={`msg agent ${m.role === "error" ? "error" : ""}`}>{rich(m.text)}</div>;
+              if (m.role === "user") {
+                return (
+                  <div key={m.id} className="chat chat-end">
+                    <div className="chat-bubble chat-bubble-neutral">{m.text}</div>
+                  </div>
+                );
+              }
+              if (m.role === "error") {
+                return <div key={m.id} className="alert alert-error alert-soft">{rich(m.text)}</div>;
+              }
+              return (
+                <div key={m.id} className="chat chat-start">
+                  <div className="chat-bubble">{rich(m.text)}</div>
+                </div>
+              );
             })}
           </div>
           <form className="composer" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
             <textarea
+              className="textarea"
               rows={2}
               value={draft}
               placeholder="e.g. Plus-minus vs team wins for every player this season"
@@ -316,14 +352,15 @@ export default function App() {
                 }
               }}
             />
-            <button type="submit" disabled={busy}>Send</button>
+            <button className="btn btn-primary" type="submit" disabled={busy}>Send</button>
           </form>
         </section>
 
         <section className="stage" aria-label="Chart">
           <div className="toolbar">
-            <label>Theme
-              <select value={style.theme in THEMES ? style.theme : "light"} onChange={(e) => {
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">Theme</legend>
+              <select aria-label="Theme" className="select select-sm" value={style.theme in THEMES ? style.theme : "light"} onChange={(e) => {
                 const theme = e.target.value;
                 setStyle((s) => {
                   const next = { ...s, theme };
@@ -333,9 +370,10 @@ export default function App() {
               }}>
                 {Object.entries(THEMES).map(([id, theme]) => <option key={id} value={id}>{theme.label}</option>)}
               </select>
-            </label>
-            <label>Colors
-              <select value={paletteValue} onChange={(e) => {
+            </fieldset>
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">Colors</legend>
+              <select aria-label="Colors" className="select select-sm colors" value={paletteValue} onChange={(e) => {
                 const palette = e.target.value;
                 setStyle((s) => {
                   const next = { ...s, palette, accentLocked: false };
@@ -349,28 +387,45 @@ export default function App() {
                   {teamOptions().map((team) => <option key={team.abbr} value={team.abbr}>{team.name} ({team.abbr})</option>)}
                 </optgroup>
               </select>
-            </label>
-            <label className="swatch">Accent
-              <input type="color" value={style.accent} onChange={(e) => setStyle((s) => ({ ...s, accent: e.target.value, accentLocked: true }))} />
-            </label>
-            <label>Font
-              <select value={style.font} onChange={(e) => setStyle((s) => ({ ...s, font: e.target.value }))}>
+            </fieldset>
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">Accent</legend>
+              <input
+                aria-label="Accent"
+                className="swatch"
+                type="color"
+                value={style.accent}
+                onChange={(e) => setStyle((s) => ({ ...s, accent: e.target.value, accentLocked: true }))}
+              />
+            </fieldset>
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">Font</legend>
+              <select aria-label="Font" className="select select-sm" value={style.font} onChange={(e) => setStyle((s) => ({ ...s, font: e.target.value }))}>
                 {FONTS.map((font) => <option key={font}>{font}</option>)}
               </select>
+            </fieldset>
+            <label className="label">
+              <input className="checkbox checkbox-xs checkbox-primary" type="checkbox" checked={style.show_grid} onChange={(e) => setStyle((s) => ({ ...s, show_grid: e.target.checked }))} />
+              Grid
             </label>
-            <label className="check"><input type="checkbox" checked={style.show_grid} onChange={(e) => setStyle((s) => ({ ...s, show_grid: e.target.checked }))} /> Grid</label>
-            <label className="check"><input type="checkbox" checked={style.show_labels} onChange={(e) => setStyle((s) => ({ ...s, show_labels: e.target.checked }))} /> Labels</label>
-            <label className="check"><input type="checkbox" checked={style.show_images} onChange={(e) => setStyle((s) => ({ ...s, show_images: e.target.checked }))} /> Photos</label>
+            <label className="label">
+              <input className="checkbox checkbox-xs checkbox-primary" type="checkbox" checked={style.show_labels} onChange={(e) => setStyle((s) => ({ ...s, show_labels: e.target.checked }))} />
+              Labels
+            </label>
+            <label className="label">
+              <input className="checkbox checkbox-xs checkbox-primary" type="checkbox" checked={style.show_images} onChange={(e) => setStyle((s) => ({ ...s, show_images: e.target.checked }))} />
+              Photos
+            </label>
             <span className="spacer" />
             {isShot && (
-              <select title="Shot chart view" value={String(style.shot_mode || chart?.spec.shot_mode || "dots")} onChange={(e) => setStyle((s) => ({ ...s, shot_mode: e.target.value }))}>
+              <select className="select select-sm" title="Shot chart view" value={String(style.shot_mode || chart?.spec.shot_mode || "dots")} onChange={(e) => setStyle((s) => ({ ...s, shot_mode: e.target.value }))}>
                 <option value="dots">Makes / misses</option>
                 <option value="hex">Hot zones (hex)</option>
                 <option value="zones">Zone FG%</option>
               </select>
             )}
             {isXy && (
-              <select title="Chart type" value={kind} onChange={(e) => {
+              <select className="select select-sm" title="Chart type" value={kind} onChange={(e) => {
                 if (!chart) return;
                 const value = e.target.value;
                 setStyle((s) => ({ ...s, kind_override: { ...s.kind_override, [chart.id]: value } }));
@@ -380,66 +435,77 @@ export default function App() {
               </select>
             )}
             {chart && !isTable && (
-              <button type="button" className={`ghost${showTable ? " on" : ""}`} onClick={() => setShowTable((v) => !v)}>Data</button>
+              <button type="button" className={`btn btn-sm ${showTable ? "btn-primary" : "btn-outline"}`} onClick={() => setShowTable((v) => !v)}>Data</button>
             )}
-            {chart && <button type="button" className="ghost" onClick={onCsv}>CSV</button>}
-            {chart && !isTable && <button type="button" onClick={onPng}>PNG</button>}
+            {chart && <button type="button" className="btn btn-outline btn-sm" onClick={onCsv}>CSV</button>}
+            {chart && !isTable && <button type="button" className="btn btn-primary btn-sm" onClick={onPng}>PNG</button>}
           </div>
 
-          <div className={`card${isShot ? " court" : ""}`}>
-            <div className="card-head">
-              <h1 ref={titleRef} contentEditable suppressContentEditableWarning spellCheck={false}>Your chart will appear here</h1>
-              <p ref={subRef} contentEditable suppressContentEditableWarning spellCheck={false}>Ask in the chat on the left.</p>
+          <div className={`card card-border chart-card${isShot ? " court" : ""}`}>
+            <div className="card-body">
+              <div className="card-head" style={{ fontFamily: "var(--chart-font)" }}>
+                <h1 className="card-title" ref={titleRef} contentEditable suppressContentEditableWarning spellCheck={false}>Your chart will appear here</h1>
+                <p className="subtitle" ref={subRef} contentEditable suppressContentEditableWarning spellCheck={false}>Ask in the chat on the left.</p>
+              </div>
+              <div ref={plotRef} className="plot" hidden={!!isTable} />
+              {showData && tableChart && (
+                <div className="table-view" onClick={onSortClick} dangerouslySetInnerHTML={{ __html: tableHtml(tableChart, style, cols, sort) }} />
+              )}
+              <Statline chart={chart} />
+              <div className="source">Data: NBA.com/Stats</div>
             </div>
-            <div ref={plotRef} className="plot" hidden={!!isTable} />
-            {showData && tableChart && (
-              <div className="table-view" onClick={onSortClick} dangerouslySetInnerHTML={{ __html: tableHtml(tableChart, style, cols, sort) }} />
-            )}
-            <Statline chart={chart} />
-            <div className="source">Data: NBA.com/Stats</div>
           </div>
 
           <div className="history" aria-label="Previous charts">
             {[...charts].reverse().map((item) => (
-              <button key={item.id} type="button" className={`hist${item === current ? " on" : ""}`} onClick={() => { setCurrent(item); setShowTable(false); setSort(null); }}>
-                <span className="ico">{ICONS[item.type] || "•"}</span>{String(item.spec.title || item.type)}
+              <button
+                key={item.id}
+                type="button"
+                className={`btn btn-sm ${item === current ? "btn-primary" : "btn-outline"}`}
+                onClick={() => { setCurrent(item); setShowTable(false); setSort(null); }}
+              >
+                <span>{ICONS[item.type] || "•"}</span>
+                <span className="title">{String(item.spec.title || item.type)}</span>
               </button>
             ))}
           </div>
         </section>
       </main>
-    </>
+    </div>
   );
 }
 
 function Question({ msg, onSend }: { msg: Extract<Msg, { role: "question" }>; onSend: (text: string) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   return (
-    <div className={`msg agent question${msg.answered ? " answered" : ""}`}>
-      <div className="q-text">{rich(msg.question)}</div>
-      <div className="opts">
-        {msg.options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={`chip${picked.includes(option) ? " on" : ""}`}
-            onClick={() => {
-              if (msg.answered) return;
-              if (msg.allowMultiple) setPicked((list) => list.includes(option) ? list.filter((x) => x !== option) : [...list, option]);
-              else onSend(option);
-            }}
-          >{option}</button>
-        ))}
+    <div className={`chat chat-start${msg.answered ? " answered" : ""}`}>
+      <div className="chat-bubble bubble-plain">
+        <div className="q-text">{rich(msg.question)}</div>
+        <div className="opts">
+          {msg.options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={`btn btn-xs chip-btn ${picked.includes(option) ? "btn-primary" : "btn-outline"}`}
+              disabled={msg.answered}
+              onClick={() => {
+                if (msg.answered) return;
+                if (msg.allowMultiple) setPicked((list) => list.includes(option) ? list.filter((x) => x !== option) : [...list, option]);
+                else onSend(option);
+              }}
+            >{option}</button>
+          ))}
+        </div>
+        {msg.allowMultiple && <button type="button" className="btn btn-primary btn-sm q-send" disabled={msg.answered || picked.length === 0} onClick={() => { if (picked.length) onSend(picked.join("; ")); }}>Continue</button>}
+        <div className="q-hint">…or type your own answer below.</div>
       </div>
-      {msg.allowMultiple && <button type="button" className="q-send" onClick={() => { if (picked.length) onSend(picked.join("; ")); }}>Continue</button>}
-      <div className="q-hint">…or type your own answer below.</div>
     </div>
   );
 }
 
 function Statline({ chart }: { chart: ChartPayload | null }) {
   const stats = chart?.stats;
-  if (!chart || !stats) return <div className="statline" />;
+  if (!chart || !stats) return null;
   if (chart.type === "scatter" && stats.pearson_r !== undefined) {
     const r = stats.pearson_r as number;
     const strength = Math.abs(r) >= 0.7 ? "strong" : Math.abs(r) >= 0.4 ? "moderate" : Math.abs(r) >= 0.2 ? "weak" : "little to no";
@@ -457,10 +523,10 @@ function Statline({ chart }: { chart: ChartPayload | null }) {
       <div className="statline">
         <span><b>FG {(100 * (stats.fg_pct as number)).toFixed(1)}%</b> <small>{String(stats.fgm)}/{String(stats.fga)}</small></span>
         {zones.map((z) => (
-          <span key={z.zone} className="zone">{z.zone} <b>{(100 * z.fg_pct).toFixed(1)}%</b> <small>{z.fgm}/{z.fga}</small></span>
+          <span key={z.zone}>{z.zone} <b>{(100 * z.fg_pct).toFixed(1)}%</b> <small>{z.fgm}/{z.fga}</small></span>
         ))}
       </div>
     );
   }
-  return <div className="statline" />;
+  return null;
 }

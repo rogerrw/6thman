@@ -207,6 +207,18 @@ export function cssVars(style: Style): Record<string, string> {
     "--accent": resolved.accent,
     "--on-accent": resolved.onAccent,
     "--chart-font": `"${style.font}", Inter, system-ui, sans-serif`,
+    "--color-base-100": resolved.theme.surface,
+    "--color-base-200": resolved.theme.page,
+    "--color-base-300": resolved.theme.grid,
+    "--color-base-content": resolved.theme.text,
+    "--color-primary": resolved.accent,
+    "--color-primary-content": resolved.onAccent,
+    "--color-secondary": resolved.theme.axis,
+    "--color-secondary-content": resolved.theme.text,
+    "--color-accent": resolved.accent,
+    "--color-accent-content": resolved.onAccent,
+    "--color-neutral": resolved.theme.text,
+    "--color-neutral-content": resolved.theme.surface,
   };
 }
 

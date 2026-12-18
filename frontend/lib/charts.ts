@@ -466,7 +466,7 @@ export function tableHtml(chart: ChartPayload, style: Style, cols: string[], sor
   const head = cols.map((c) => `<th data-col="${esc(c)}" class="${numeric.includes(c) ? "num" : ""}">${esc(label(c))}${sortState && sortState.col === c ? (sortState.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("");
   const body = rows.map((r) => `<tr class="${cols.some((c) => hi.has(String(r[c]))) ? "hi" : ""}">` + cols.map((c, i) =>
     `<td class="${numeric.includes(c) ? "num" : ""}" style="${numeric.includes(c) ? shade(c, r[c]) : ""}">${i === 0 ? img(r) : ""}${esc(fmt(r[c], c, spec))}</td>`).join("") + "</tr>").join("");
-  return `<table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<table class="table table-sm table-pin-rows data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function heightFor(el: HTMLDivElement, chart: ChartPayload, style: Style) {
