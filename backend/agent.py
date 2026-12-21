@@ -68,7 +68,7 @@ class Agent:
 
             client = anthropic.Anthropic()
         self.client = client
-        self.model = model or config.ANTHROPIC_MODEL
+        self.model = model or config.LLM_MODEL
 
     def system_prompt(self) -> str:
         s = config.CURRENT_SEASON

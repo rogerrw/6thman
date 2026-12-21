@@ -62,7 +62,7 @@ def index():
 
 @app.get("/api/config")
 def get_config():
-    return {"season": config.CURRENT_SEASON, "data_mode": config.NBA_DATA_MODE, "model": config.ANTHROPIC_MODEL}
+    return {"season": config.CURRENT_SEASON, "data_mode": config.NBA_DATA_MODE, "model": config.LLM_MODEL}
 
 
 @app.post("/api/chat")

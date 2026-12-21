@@ -9,9 +9,16 @@ try:  # optional: load a local .env if python-dotenv is installed
 except ImportError:
     pass
 
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
+LLM_MODEL = os.getenv("LLM_MODEL", "llama3.1:latest") or os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5:latest")
 MAX_TOKENS = int(os.getenv("AGENT_MAX_TOKENS", "4096"))
 MAX_AGENT_STEPS = int(os.getenv("AGENT_MAX_STEPS", "12"))
+RECURSION_LIMIT = int(os.getenv("RECURSION_LIMIT", "25"))
+
+_ROOT = Path(__file__).resolve().parent.parent
+SESSIONS_DIR = Path(os.getenv("SESSIONS_DIR", _ROOT / ".cache" / "sessions"))
+CHECKPOINT_DB = Path(os.getenv("CHECKPOINT_DB", _ROOT / ".cache" / "checkpoints.sqlite"))
 
 # "live" hits stats.nba.com through nba_api; "mock" uses generated data (offline dev/tests).
 NBA_DATA_MODE = os.getenv("NBA_DATA_MODE", "live").lower()
